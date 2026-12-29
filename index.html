@@ -1,0 +1,2722 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="zine">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CELLULAR AUTOMATA // VSM LAB</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Space+Mono:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet" />
+  <style>
+    /* =========================================
+       DESIGN SYSTEM & THEME VARIABLES
+       ========================================= */
+    :root,
+    [data-theme="zine"] {
+      --bg-page: #F2D628;
+      --bg-panel: #F4F4F0;
+      --bg-panel-alt: #EAEAE2;
+      --bg-canvas: #F4F4F0;
+      --bg-canvas-grid: rgba(24, 24, 24, 0.09);
+      --ink: #1A1A1A;
+      --ink-muted: #4A4A46;
+      --accent-cyan: #3AB4D9;
+      --accent-yellow: #F2D628;
+      --accent-red: #E03C31;
+      --cell-alive: #1A1A1A;
+      --cell-dead: #F4F4F0;
+      --cell-1d-alive: #3AB4D9;
+      --cell-1d-dead: #1A1A1A;
+      --cell-state-2: #3AB4D9;
+      --cell-state-3: #E03C31;
+      --cell-state-4: #F2D628;
+      --cell-state-5: #8A5CF6;
+      --hover-stroke: #E03C31;
+      --shadow: 4px 4px 0px #1A1A1A;
+      --shadow-sm: 2px 2px 0px #1A1A1A;
+      --border: 3px solid #1A1A1A;
+      --border-sm: 2px solid #1A1A1A;
+      --badge-bg: #1A1A1A;
+      --badge-ink: #F2D628;
+    }
+
+    [data-theme="night"] {
+      --bg-page: #141619;
+      --bg-panel: #1F2329;
+      --bg-panel-alt: #282D35;
+      --bg-canvas: #0E1012;
+      --bg-canvas-grid: rgba(244, 244, 240, 0.07);
+      --ink: #F4F4F0;
+      --ink-muted: #A6B0BD;
+      --accent-cyan: #3AB4D9;
+      --accent-yellow: #F2D628;
+      --accent-red: #E03C31;
+      --cell-alive: #F2D628;
+      --cell-dead: #0E1012;
+      --cell-1d-alive: #3AB4D9;
+      --cell-1d-dead: #0E1012;
+      --cell-state-2: #3AB4D9;
+      --cell-state-3: #E03C31;
+      --cell-state-4: #F4F4F0;
+      --cell-state-5: #8A5CF6;
+      --hover-stroke: #3AB4D9;
+      --shadow: 4px 4px 0px #3AB4D9;
+      --shadow-sm: 2px 2px 0px #3AB4D9;
+      --border: 3px solid #F4F4F0;
+      --border-sm: 2px solid #F4F4F0;
+      --badge-bg: #F2D628;
+      --badge-ink: #141619;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      min-height: 100%;
+      font-family: 'Space Mono', 'Courier New', Courier, monospace;
+      background-color: var(--bg-page);
+      color: var(--ink);
+      line-height: 1.45;
+      transition: background-color 0.2s ease, color 0.2s ease;
+    }
+
+    body {
+      background-image: radial-gradient(rgba(24, 24, 24, 0.14) 1px, transparent 1px);
+      background-size: 20px 20px;
+      padding: 14px;
+    }
+
+    [data-theme="night"] body {
+      background-image: radial-gradient(rgba(58, 180, 217, 0.12) 1px, transparent 1px);
+    }
+
+    .app-shell {
+      max-width: 1440px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    /* =========================================
+       HEADER & TOP-LEVEL MODE SWITCH
+       ========================================= */
+    .header {
+      background: var(--bg-panel);
+      border: var(--border);
+      box-shadow: var(--shadow);
+      padding: 12px 16px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .brand-tag {
+      background: var(--badge-bg);
+      color: var(--badge-ink);
+      font-size: 0.72rem;
+      font-weight: 700;
+      padding: 3px 8px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+
+    .brand h1 {
+      font-size: clamp(1rem, 2vw, 1.35rem);
+      font-weight: 700;
+      letter-spacing: 0.04em;
+    }
+
+    .mode-switch {
+      display: flex;
+      border: var(--border-sm);
+      box-shadow: var(--shadow-sm);
+      background: var(--bg-panel-alt);
+    }
+
+    .mode-switch button {
+      border: none;
+      box-shadow: none;
+      padding: 8px 16px;
+      background: transparent;
+      color: var(--ink);
+    }
+
+    .mode-switch button:first-child {
+      border-right: var(--border-sm);
+    }
+
+    .mode-switch button.active {
+      background: var(--ink);
+      color: var(--accent-yellow);
+    }
+
+    [data-theme="night"] .mode-switch button.active {
+      background: var(--accent-yellow);
+      color: #141619;
+    }
+
+    .header-actions {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    /* =========================================
+       BUTTONS & INPUTS
+       ========================================= */
+    button, .btn {
+      font-family: inherit;
+      font-size: 0.78rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      padding: 7px 12px;
+      background: var(--bg-panel);
+      color: var(--ink);
+      border: var(--border-sm);
+      box-shadow: var(--shadow-sm);
+      cursor: pointer;
+      transition: transform 0.08s ease, box-shadow 0.08s ease, background-color 0.12s ease;
+    }
+
+    button:hover {
+      background: var(--accent-cyan);
+      color: #1A1A1A;
+    }
+
+    button:active {
+      transform: translate(2px, 2px);
+      box-shadow: 0px 0px 0px var(--ink);
+    }
+
+    button.active {
+      background: var(--ink);
+      color: var(--accent-yellow);
+    }
+
+    [data-theme="night"] button.active {
+      background: var(--accent-yellow);
+      color: #141619;
+    }
+
+    button.btn-primary {
+      background: var(--accent-cyan);
+      color: #1A1A1A;
+    }
+
+    button.btn-primary:hover {
+      background: var(--accent-yellow);
+      color: #1A1A1A;
+    }
+
+    button.btn-danger:hover {
+      background: var(--accent-red);
+      color: #F4F4F0;
+    }
+
+    input[type="text"],
+    input[type="number"] {
+      font-family: inherit;
+      font-size: 0.78rem;
+      font-weight: 700;
+      padding: 6px 8px;
+      background: var(--bg-panel);
+      color: var(--ink);
+      border: var(--border-sm);
+    }
+
+    /* =========================================
+       CONCEPT INTRO MODAL
+       ========================================= */
+    .intro-modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(20, 22, 25, 0.72);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 1000;
+    }
+
+    .intro-modal-backdrop.open {
+      display: flex;
+    }
+
+    .intro-modal {
+      max-width: 900px;
+      width: 100%;
+      background: var(--bg-panel);
+      border: var(--border);
+      box-shadow: var(--shadow);
+      max-height: 90vh;
+      overflow-y: auto;
+    }
+
+    .intro-header {
+      background: var(--ink);
+      color: var(--bg-panel);
+      padding: 10px 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.82rem;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+    }
+
+    [data-theme="night"] .intro-header {
+      background: var(--accent-cyan);
+      color: #141619;
+    }
+
+    .intro-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    }
+
+    .intro-card {
+      padding: 16px;
+      border-right: var(--border-sm);
+      border-bottom: var(--border-sm);
+    }
+
+    .intro-card h3 {
+      font-size: 0.82rem;
+      margin-bottom: 8px;
+      background: var(--accent-yellow);
+      color: #1A1A1A;
+      display: inline-block;
+      padding: 2px 6px;
+      border: 2px solid #1A1A1A;
+    }
+
+    .intro-card p {
+      font-size: 0.78rem;
+      color: var(--ink);
+    }
+
+    /* =========================================
+       MAIN SPLIT WORKSPACE
+       ========================================= */
+    .workspace {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 380px;
+      gap: 14px;
+      align-items: start;
+    }
+
+    @media (max-width: 1080px) {
+      .workspace {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .panel {
+      background: var(--bg-panel);
+      border: var(--border);
+      box-shadow: var(--shadow);
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    /* =========================================
+       MODEL SELECTOR
+       ========================================= */
+    .selector-group {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .selector-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .row-label {
+      font-size: 0.7rem;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      background: var(--bg-panel-alt);
+      border: var(--border-sm);
+      padding: 4px 8px;
+      min-width: 112px;
+      text-align: center;
+    }
+
+    .model-btn {
+      font-size: 0.74rem;
+      padding: 6px 10px;
+    }
+
+    /* =========================================
+       1D INTERACTIVE LOOKUP STRIP
+       ========================================= */
+    .rule1d-strip {
+      display: none;
+      background: var(--bg-panel-alt);
+      border: var(--border-sm);
+      padding: 10px;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .rule1d-strip.visible {
+      display: flex;
+    }
+
+    .rule1d-strip-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      font-size: 0.72rem;
+      font-weight: 700;
+    }
+
+    .lookup-cells {
+      display: grid;
+      grid-template-columns: repeat(8, 1fr);
+      gap: 6px;
+    }
+
+    @media (max-width: 640px) {
+      .lookup-cells {
+        grid-template-columns: repeat(4, 1fr);
+      }
+    }
+
+    .lookup-item {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      padding: 6px 4px;
+      background: var(--bg-panel);
+      border: var(--border-sm);
+      cursor: pointer;
+      user-select: none;
+      transition: transform 0.08s ease;
+    }
+
+    .lookup-item:hover {
+      background: var(--accent-yellow);
+      color: #1A1A1A;
+    }
+
+    .lookup-item:active {
+      transform: scale(0.96);
+    }
+
+    .neighborhood-trio {
+      display: flex;
+      gap: 2px;
+    }
+
+    .mini-box {
+      width: 10px;
+      height: 10px;
+      border: 1.5px solid #1A1A1A;
+      background: #1A1A1A;
+    }
+
+    .mini-box.on {
+      background: #3AB4D9;
+    }
+
+    .lookup-arrow {
+      font-size: 0.7rem;
+      line-height: 1;
+      font-weight: 700;
+    }
+
+    .lookup-out {
+      width: 14px;
+      height: 14px;
+      border: 2px solid #1A1A1A;
+      background: #1A1A1A;
+    }
+
+    .lookup-out.on {
+      background: #3AB4D9;
+    }
+
+    /* =========================================
+       TRANSPORT & DRAW/ERASE CONTROLS
+       ========================================= */
+    .controls-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      padding-bottom: 10px;
+      border-bottom: var(--border-sm);
+    }
+
+    .tool-group {
+      display: none;
+      border: var(--border-sm);
+      box-shadow: var(--shadow-sm);
+      background: var(--bg-panel-alt);
+    }
+
+    .tool-group.visible {
+      display: flex;
+    }
+
+    .tool-group button {
+      border: none;
+      box-shadow: none;
+      padding: 7px 10px;
+      font-size: 0.74rem;
+    }
+
+    .tool-group button:not(:last-child) {
+      border-right: var(--border-sm);
+    }
+
+    /* =========================================
+       VSM STAMP BAR & BADGE
+       ========================================= */
+    .vsm-stamp-bar {
+      display: none;
+      flex-direction: column;
+      gap: 8px;
+      background: var(--bg-panel-alt);
+      border: var(--border-sm);
+      padding: 10px;
+    }
+
+    .vsm-stamp-bar.visible {
+      display: flex;
+    }
+
+    .vsm-stamp-header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .vsm-info-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.7rem;
+      font-weight: 700;
+      background: var(--ink);
+      color: var(--accent-yellow);
+      padding: 3px 8px;
+      border: 2px solid var(--ink);
+    }
+
+    [data-theme="night"] .vsm-info-badge {
+      background: var(--accent-yellow);
+      color: #141619;
+    }
+
+    .vsm-stamp-categories {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .vsm-cat-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .vsm-cat-label {
+      font-size: 0.65rem;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      min-width: 118px;
+      color: var(--ink-muted);
+    }
+
+    .stamp-btn {
+      font-size: 0.68rem;
+      padding: 4px 8px;
+      box-shadow: none;
+    }
+
+    .view-controls {
+      display: none;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .view-controls.visible {
+      display: flex;
+    }
+
+    .view-controls button {
+      padding: 4px 8px;
+      font-size: 0.7rem;
+      box-shadow: none;
+    }
+
+    .sliders-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 16px;
+      font-size: 0.74rem;
+      font-weight: 700;
+    }
+
+    .slider-control {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 110px;
+      height: 8px;
+      background: var(--bg-panel-alt);
+      border: 2px solid var(--ink);
+      cursor: pointer;
+    }
+
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 16px;
+      height: 16px;
+      background: var(--accent-cyan);
+      border: 2px solid var(--ink);
+      cursor: pointer;
+    }
+
+    .seed-toggle {
+      display: none;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .seed-toggle.visible {
+      display: flex;
+    }
+
+    /* =========================================
+       CANVAS & STATUS BAR
+       ========================================= */
+    .canvas-frame {
+      position: relative;
+      width: 100%;
+      height: 520px;
+      background: var(--bg-canvas);
+      border: var(--border);
+      overflow: hidden;
+      touch-action: none;
+    }
+
+    @media (max-width: 768px) {
+      .canvas-frame {
+        height: 360px;
+      }
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      cursor: crosshair;
+      image-rendering: pixelated;
+    }
+
+    .status-bar {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 8px;
+      background: var(--ink);
+      color: var(--bg-panel);
+      padding: 7px 12px;
+      font-size: 0.74rem;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+    }
+
+    [data-theme="night"] .status-bar {
+      background: var(--bg-panel-alt);
+      color: #F4F4F0;
+      border: var(--border-sm);
+    }
+
+    .status-highlight {
+      color: var(--accent-yellow);
+    }
+
+    /* =========================================
+       RIGHT SIDEBAR (EXPLORE + CREATE)
+       ========================================= */
+    .sidebar {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .explainer-header {
+      border-bottom: var(--border-sm);
+      padding-bottom: 10px;
+    }
+
+    .dim-badge {
+      display: inline-block;
+      background: var(--accent-red);
+      color: #F4F4F0;
+      font-size: 0.68rem;
+      font-weight: 700;
+      padding: 2px 7px;
+      border: 2px solid #1A1A1A;
+      margin-bottom: 6px;
+      text-transform: uppercase;
+    }
+
+    .explainer-header h2 {
+      font-size: 1.15rem;
+      line-height: 1.25;
+    }
+
+    .rule-code-pill {
+      display: inline-block;
+      margin-top: 6px;
+      font-size: 0.72rem;
+      font-weight: 700;
+      background: var(--accent-yellow);
+      color: #1A1A1A;
+      border: 2px solid #1A1A1A;
+      padding: 2px 6px;
+    }
+
+    .explainer-section {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .explainer-section h4 {
+      font-size: 0.72rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      background: var(--bg-panel-alt);
+      border-left: 4px solid var(--accent-cyan);
+      padding: 3px 8px;
+    }
+
+    .explainer-section p {
+      font-size: 0.77rem;
+      color: var(--ink);
+    }
+
+    .diagram-box {
+      background: var(--bg-panel-alt);
+      border: var(--border-sm);
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .diagram-caption {
+      font-size: 0.68rem;
+      color: var(--ink-muted);
+      text-align: center;
+      font-weight: 700;
+    }
+
+    .presets-box {
+      display: none;
+      flex-direction: column;
+      gap: 8px;
+      padding-top: 8px;
+      border-top: var(--border-sm);
+    }
+
+    .presets-box.visible {
+      display: flex;
+    }
+
+    .presets-grid {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .presets-grid button {
+      font-size: 0.7rem;
+      padding: 5px 9px;
+    }
+
+    /* =========================================
+       CREATE MODE SANDBOX BUILDER
+       ========================================= */
+    .builder-dim-switch {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+    }
+
+    .bs-grid {
+      display: grid;
+      grid-template-columns: repeat(9, 1fr);
+      gap: 4px;
+    }
+
+    .bs-btn {
+      padding: 6px 0;
+      font-size: 0.72rem;
+      text-align: center;
+      box-shadow: none;
+    }
+
+    .bs-btn.active {
+      background: var(--accent-cyan);
+      color: #1A1A1A;
+    }
+
+    .saved-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      max-height: 180px;
+      overflow-y: auto;
+    }
+
+    .saved-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      padding: 6px 8px;
+      background: var(--bg-panel-alt);
+      border: var(--border-sm);
+      font-size: 0.72rem;
+    }
+
+    .saved-item-info {
+      cursor: pointer;
+      flex: 1;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .saved-item-info strong {
+      display: block;
+    }
+
+    .saved-item-info span {
+      font-size: 0.66rem;
+      color: var(--ink-muted);
+    }
+
+    .legend-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      font-size: 0.7rem;
+      font-weight: 700;
+      padding-top: 6px;
+      border-top: 1px dashed var(--ink-muted);
+    }
+
+    .legend-item {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .swatch {
+      width: 12px;
+      height: 12px;
+      border: 1.5px solid var(--ink);
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 18px;
+      right: 18px;
+      background: var(--ink);
+      color: var(--accent-yellow);
+      border: var(--border-sm);
+      box-shadow: var(--shadow-sm);
+      padding: 8px 14px;
+      font-size: 0.75rem;
+      font-weight: 700;
+      opacity: 0;
+      pointer-events: none;
+      transform: translateY(8px);
+      transition: opacity 0.18s ease, transform 0.18s ease;
+      z-index: 1200;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <!-- HEADER -->
+    <header class="header">
+      <div class="brand">
+        <span class="brand-tag">ISSUE 02 // ECA &amp; 2D</span>
+        <h1>CELLULAR AUTOMATA // VSM LAB</h1>
+      </div>
+
+      <!-- TOP-LEVEL MODE SWITCH -->
+      <div class="mode-switch" role="tablist" aria-label="Application Mode">
+        <button id="modeExploreBtn" class="active" role="tab" aria-selected="true">EXPLORE</button>
+        <button id="modeCreateBtn" role="tab" aria-selected="false">CREATE</button>
+      </div>
+
+      <div class="header-actions">
+        <button id="introToggleBtn">CONCEPT INTRO</button>
+        <button id="themeToggleBtn">THEME: DAY</button>
+      </div>
+    </header>
+
+    <!-- MAIN SPLIT WORKSPACE -->
+    <main class="workspace">
+      <!-- LEFT / CANVAS & CONTROLS -->
+      <section class="panel">
+        <!-- EXPLORE: CATEGORIZED MODEL SELECTOR -->
+        <div id="exploreSelector" class="selector-group">
+          <div class="selector-row">
+            <span class="row-label">1D RULES</span>
+            <button class="model-btn active" data-model="rule110">Rule 110</button>
+            <button class="model-btn" data-model="rule30">Rule 30</button>
+            <button class="model-btn" data-model="rule90">Rule 90</button>
+            <button class="model-btn" data-model="rule184">Rule 184</button>
+          </div>
+          <div class="selector-row">
+            <span class="row-label">2D MODELS</span>
+            <button class="model-btn" data-model="life">Game of Life</button>
+            <button class="model-btn" data-model="brians">Brian's Brain</button>
+            <button class="model-btn" data-model="starwars">Star Wars</button>
+            <button class="model-btn" data-model="highlife">HighLife</button>
+          </div>
+        </div>
+
+        <!-- 1D INTERACTIVE LOOKUP STRIP -->
+        <div id="rule1dStrip" class="rule1d-strip visible">
+          <div class="rule1d-strip-header">
+            <span>INTERACTIVE LOOKUP TABLE // CLICK ANY OUTPUT BIT TO MODIFY</span>
+            <span id="rule1dCodeLabel">RULE 110 (01101110)</span>
+          </div>
+          <div id="lookupCells" class="lookup-cells"></div>
+        </div>
+
+        <!-- TRANSPORT & DRAW/ERASE CONTROLS -->
+        <div class="controls-bar">
+          <button id="playPauseBtn" class="btn-primary">PLAY</button>
+          <button id="stepBtn">STEP</button>
+          <button id="randomBtn">RANDOM</button>
+          <button id="clearBtn" class="btn-danger">CLEAR</button>
+
+          <!-- EXPLICIT DRAW / ERASE / STAMP / PAN TOOLS (2D ONLY) -->
+          <div id="toolGroup" class="tool-group" role="group" aria-label="2D Canvas Tools">
+            <button id="drawToolBtn" class="active">DRAW</button>
+            <button id="eraseToolBtn">ERASE</button>
+            <button id="stampToolBtn">STAMP</button>
+            <button id="panToolBtn">PAN</button>
+          </div>
+
+          <button id="edgeWrapBtn" style="display: none;">EDGES: WRAP</button>
+          <button id="ageToggleBtn" style="display: none;">AGE FADE: OFF</button>
+        </div>
+
+        <!-- VSM STAMP LIBRARY BAR (2D ONLY WHEN STAMP OR PRESETS SELECTED) -->
+        <div id="vsmStampBar" class="vsm-stamp-bar">
+          <div class="vsm-stamp-header">
+            <span id="vsmInfoBadge" class="vsm-info-badge">1st-Order VSM // Glider — Moves diagonally at c/4</span>
+            <div style="display: flex; gap: 6px; align-items: center; flex-wrap: wrap;">
+              <button id="rotateStampBtn" style="padding: 4px 8px; font-size: 0.7rem;">ROTATE 90° (R)</button>
+              <button id="placeCenterStampBtn" style="padding: 4px 8px; font-size: 0.7rem;">STAMP CENTER</button>
+            </div>
+          </div>
+          <div id="vsmStampCategories" class="vsm-stamp-categories"></div>
+        </div>
+
+        <!-- SLIDERS & SEED OPTIONS -->
+        <div class="sliders-row">
+          <label class="slider-control">
+            SPEED: <span id="fpsValue">12</span> FPS
+            <input id="fpsSlider" type="range" min="1" max="60" value="12" />
+          </label>
+          <label class="slider-control">
+            CELL SIZE: <span id="cellSizeValue">10</span> PX
+            <input id="cellSizeSlider" type="range" min="4" max="20" step="2" value="10" />
+          </label>
+          <div id="viewControls" class="view-controls">
+            <span>VIEW:</span>
+            <button id="zoomOutBtn" title="Zoom Out">-</button>
+            <span id="zoomReadout" style="min-width: 40px; text-align: center;">100%</span>
+            <button id="zoomInBtn" title="Zoom In">+</button>
+            <button id="resetViewBtn" title="Reset Pan & Zoom">RESET VIEW</button>
+          </div>
+          <div id="seedToggle" class="seed-toggle visible">
+            <span>SEED:</span>
+            <button id="seedCenterBtn" class="active" style="padding: 4px 8px; font-size: 0.7rem;">CENTER</button>
+            <button id="seedRandomBtn" style="padding: 4px 8px; font-size: 0.7rem;">RANDOM</button>
+          </div>
+        </div>
+
+        <!-- SIMULATION CANVAS -->
+        <div class="canvas-frame" id="canvasFrame">
+          <canvas id="simCanvas"></canvas>
+        </div>
+
+        <!-- STATUS READOUT BAR -->
+        <div class="status-bar">
+          <span>GEN / TICK: <span id="genCount" class="status-highlight">0</span></span>
+          <span>LIVE CELLS: <span id="liveCount" class="status-highlight">0</span></span>
+          <span>GRID: <span id="gridDims" class="status-highlight">0×0</span></span>
+          <span>ACTIVE RULE: <span id="activeRuleReadout" class="status-highlight">RULE 110</span></span>
+        </div>
+      </section>
+
+      <!-- RIGHT SIDEBAR: EXPLORE EXPLAINER -->
+      <aside id="exploreSidebar" class="panel sidebar">
+        <div class="explainer-header">
+          <span id="explainerBadge" class="dim-badge">1D ELEMENTARY AUTOMATON</span>
+          <h2 id="explainerTitle">Rule 110</h2>
+          <span id="explainerCode" class="rule-code-pill">CODE: 110 (01101110₂)</span>
+        </div>
+
+        <div class="explainer-section">
+          <h4>Overview</h4>
+          <p id="explainerSummary"></p>
+        </div>
+
+        <div class="explainer-section">
+          <h4>Update Rule</h4>
+          <p id="explainerHow"></p>
+        </div>
+
+        <div class="diagram-box">
+          <div id="neighborhoodSvg"></div>
+          <span id="diagramCaption" class="diagram-caption"></span>
+        </div>
+
+        <div class="explainer-section">
+          <h4>Observations</h4>
+          <p id="explainerNotes"></p>
+        </div>
+
+        <!-- PRESET CRITTERS FOR GAME OF LIFE -->
+        <div id="presetsBox" class="presets-box">
+          <h4 style="font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.08em;">VSM Quick Launch</h4>
+          <div class="presets-grid">
+            <button data-preset="glider">Glider</button>
+            <button data-preset="pulsar">Pulsar</button>
+            <button data-preset="gosper">Gosper Gun</button>
+            <button data-preset="collisionLab">Collision Lab</button>
+          </div>
+          <p style="font-size: 0.68rem; color: var(--ink-muted);">Use <strong>STAMP</strong> to aim &amp; place patterns anywhere. Press <strong>R</strong> to rotate 90°, scroll to zoom, or hold <strong>Space</strong> to pan.</p>
+        </div>
+
+        <!-- COLOR STATE LEGEND -->
+        <div id="stateLegend" class="legend-row"></div>
+      </aside>
+
+      <!-- RIGHT SIDEBAR: CREATE SANDBOX -->
+      <aside id="createSidebar" class="panel sidebar" style="display: none;">
+        <div class="explainer-header">
+          <span class="dim-badge" style="background: var(--accent-cyan); color: #1A1A1A;">SANDBOX // RULE BUILDER</span>
+          <h2>Custom Universe</h2>
+          <span id="customCodePill" class="rule-code-pill">CODE: B3/S23/2 (M)</span>
+        </div>
+
+        <div class="explainer-section">
+          <h4>Dimension</h4>
+          <div class="builder-dim-switch">
+            <button id="builder1DBtn">1D RULE</button>
+            <button id="builder2DBtn" class="active">2D GRID</button>
+          </div>
+        </div>
+
+        <!-- 1D BUILDER CONTROLS -->
+        <div id="builder1DControls" style="display: none; flex-direction: column; gap: 10px;">
+          <div class="explainer-section">
+            <h4>Wolfram Rule Code (0–255)</h4>
+            <div style="display: flex; gap: 6px; align-items: center;">
+              <input id="customRule1DInput" type="number" min="0" max="255" value="110" style="width: 90px;" />
+              <button id="applyRule1DBtn" class="btn-primary">APPLY</button>
+              <button id="randomRule1DBtn">RANDOM</button>
+            </div>
+            <p style="font-size: 0.72rem; color: var(--ink-muted);">You can also click any bit directly in the 8-block lookup table above the canvas.</p>
+          </div>
+        </div>
+
+        <!-- 2D BUILDER CONTROLS -->
+        <div id="builder2DControls" style="display: flex; flex-direction: column; gap: 12px;">
+          <div class="explainer-section">
+            <h4>Neighborhood</h4>
+            <div class="builder-dim-switch">
+              <button id="nbMooreBtn" class="active">Moore (8)</button>
+              <button id="nbVonNeumannBtn">von Neumann (4)</button>
+            </div>
+          </div>
+
+          <div class="explainer-section">
+            <h4>Birth (B) — Dead → Alive</h4>
+            <div id="birthButtons" class="bs-grid"></div>
+          </div>
+
+          <div class="explainer-section">
+            <h4>Survive (S) — Alive → Stay Alive</h4>
+            <div id="surviveButtons" class="bs-grid"></div>
+          </div>
+
+          <div class="explainer-section">
+            <h4>States / Decay: <span id="decayValueLabel">2</span></h4>
+            <input id="decaySlider" type="range" min="2" max="6" step="1" value="2" style="width: 100%;" />
+            <p style="font-size: 0.7rem; color: var(--ink-muted);">2 = Life-like binary. 3–6 adds decaying refractory trail states (like Brian's Brain or Star Wars).</p>
+          </div>
+        </div>
+
+        <!-- SAVE & COPY -->
+        <div class="explainer-section" style="padding-top: 8px; border-top: var(--border-sm);">
+          <h4>Save / Export</h4>
+          <div style="display: flex; gap: 6px;">
+            <input id="presetNameInput" type="text" placeholder="Rule name..." style="flex: 1;" />
+            <button id="savePresetBtn" class="btn-primary">SAVE</button>
+          </div>
+          <button id="copyRuleCodeBtn" style="width: 100%; margin-top: 4px;">COPY RULE CODE</button>
+        </div>
+
+        <!-- SAVED PRESETS LIST -->
+        <div class="explainer-section">
+          <h4>Saved Presets (Local)</h4>
+          <div id="savedPresetsList" class="saved-list"></div>
+        </div>
+
+        <!-- SANDBOX LEGEND -->
+        <div id="createStateLegend" class="legend-row"></div>
+      </aside>
+    </main>
+  </div>
+
+  <!-- CONCEPT INTRO MODAL -->
+  <div id="introModalBackdrop" class="intro-modal-backdrop" role="dialog" aria-modal="true" aria-label="Concept Introduction">
+    <div class="intro-modal">
+      <div class="intro-header">
+        <span>PRIMER // FROM SIMPLE BITS TO EMERGENT COMPLEXITY</span>
+        <button id="introCloseBtn" style="padding: 3px 8px; font-size: 0.7rem;">CLOSE [X]</button>
+      </div>
+      <div class="intro-grid">
+        <div class="intro-card">
+          <h3>01. CELLULAR AUTOMATA</h3>
+          <p>A discrete grid of cells updating in parallel ticks. Each cell checks only its local neighborhood and applies a fixed rule to compute its next state—no central controller exists.</p>
+        </div>
+        <div class="intro-card">
+          <h3>02. FINITE STATE MACHINES</h3>
+          <p>Every individual cell is a Finite State Machine (FSM). It holds one of a small number of states (such as dead or alive), reads its neighbors as input, and outputs its next state.</p>
+        </div>
+        <div class="intro-card">
+          <h3>03. VIRTUAL STATE MACHINES</h3>
+          <p>Moving patterns like gliders are not solid objects sliding across a board. They are self-sustaining waves of state changes—Virtual State Machines (VSMs)—propagating through the grid.</p>
+        </div>
+        <div class="intro-card">
+          <h3>04. INFORMATION COMPLEXES</h3>
+          <p>Higher-order systems emerge when VSMs interact, emit signals, and collide. Simple digital update rules can assemble layered structures capable of universal computation.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast">COPIED</div>
+
+  <script>
+    /* =========================================================================
+       DOM REFERENCES
+       ========================================================================= */
+    const canvas = document.getElementById('simCanvas');
+    const ctx = canvas.getContext('2d');
+    const canvasFrame = document.getElementById('canvasFrame');
+
+    const modeExploreBtn = document.getElementById('modeExploreBtn');
+    const modeCreateBtn = document.getElementById('modeCreateBtn');
+    const exploreSelector = document.getElementById('exploreSelector');
+    const exploreSidebar = document.getElementById('exploreSidebar');
+    const createSidebar = document.getElementById('createSidebar');
+
+    const rule1dStrip = document.getElementById('rule1dStrip');
+    const rule1dCodeLabel = document.getElementById('rule1dCodeLabel');
+    const lookupCellsEl = document.getElementById('lookupCells');
+
+    const playPauseBtn = document.getElementById('playPauseBtn');
+    const stepBtn = document.getElementById('stepBtn');
+    const randomBtn = document.getElementById('randomBtn');
+    const clearBtn = document.getElementById('clearBtn');
+
+    const toolGroup = document.getElementById('toolGroup');
+    const drawToolBtn = document.getElementById('drawToolBtn');
+    const eraseToolBtn = document.getElementById('eraseToolBtn');
+    const stampToolBtn = document.getElementById('stampToolBtn');
+    const panToolBtn = document.getElementById('panToolBtn');
+
+    const edgeWrapBtn = document.getElementById('edgeWrapBtn');
+    const ageToggleBtn = document.getElementById('ageToggleBtn');
+
+    const vsmStampBar = document.getElementById('vsmStampBar');
+    const vsmInfoBadge = document.getElementById('vsmInfoBadge');
+    const vsmStampCategories = document.getElementById('vsmStampCategories');
+    const rotateStampBtn = document.getElementById('rotateStampBtn');
+    const placeCenterStampBtn = document.getElementById('placeCenterStampBtn');
+
+    const fpsSlider = document.getElementById('fpsSlider');
+    const fpsValue = document.getElementById('fpsValue');
+    const cellSizeSlider = document.getElementById('cellSizeSlider');
+    const cellSizeValue = document.getElementById('cellSizeValue');
+
+    const viewControls = document.getElementById('viewControls');
+    const zoomOutBtn = document.getElementById('zoomOutBtn');
+    const zoomInBtn = document.getElementById('zoomInBtn');
+    const zoomReadout = document.getElementById('zoomReadout');
+    const resetViewBtn = document.getElementById('resetViewBtn');
+
+    const seedToggle = document.getElementById('seedToggle');
+    const seedCenterBtn = document.getElementById('seedCenterBtn');
+    const seedRandomBtn = document.getElementById('seedRandomBtn');
+
+    const genCountEl = document.getElementById('genCount');
+    const liveCountEl = document.getElementById('liveCount');
+    const gridDimsEl = document.getElementById('gridDims');
+    const activeRuleReadout = document.getElementById('activeRuleReadout');
+
+    const presetsBox = document.getElementById('presetsBox');
+
+    const builder1DBtn = document.getElementById('builder1DBtn');
+    const builder2DBtn = document.getElementById('builder2DBtn');
+    const builder1DControls = document.getElementById('builder1DControls');
+    const builder2DControls = document.getElementById('builder2DControls');
+    const customCodePill = document.getElementById('customCodePill');
+    const customRule1DInput = document.getElementById('customRule1DInput');
+    const applyRule1DBtn = document.getElementById('applyRule1DBtn');
+    const randomRule1DBtn = document.getElementById('randomRule1DBtn');
+    const nbMooreBtn = document.getElementById('nbMooreBtn');
+    const nbVonNeumannBtn = document.getElementById('nbVonNeumannBtn');
+    const birthButtonsEl = document.getElementById('birthButtons');
+    const surviveButtonsEl = document.getElementById('surviveButtons');
+    const decaySlider = document.getElementById('decaySlider');
+    const decayValueLabel = document.getElementById('decayValueLabel');
+    const presetNameInput = document.getElementById('presetNameInput');
+    const savePresetBtn = document.getElementById('savePresetBtn');
+    const copyRuleCodeBtn = document.getElementById('copyRuleCodeBtn');
+    const savedPresetsListEl = document.getElementById('savedPresetsList');
+    const createStateLegendEl = document.getElementById('createStateLegend');
+
+    const introToggleBtn = document.getElementById('introToggleBtn');
+    const introCloseBtn = document.getElementById('introCloseBtn');
+    const introModalBackdrop = document.getElementById('introModalBackdrop');
+    const themeToggleBtn = document.getElementById('themeToggleBtn');
+    const toastEl = document.getElementById('toast');
+
+    /* =========================================================================
+       CURATED MODELS & VSM STAMP LIBRARY
+       ========================================================================= */
+    const STORAGE_KEY = 'ca_vsm_lab_presets_v1';
+
+    const MODELS = {
+      rule110: {
+        dim: '1D',
+        ruleNumber: 110,
+        badge: '1D ELEMENTARY AUTOMATON',
+        name: 'Rule 110',
+        codeLabel: 'CODE: 110 (01101110₂)',
+        summary: 'The centerpiece 1D automaton in Alien Information Theory. It avoids both static repetition and pure noise, operating in the narrow band between order and chaos.',
+        how: 'Time steps downward row by row. Each cell inspects itself plus its immediate left and right neighbors (3 cells = 8 configurations) and outputs 0 or 1 from the lookup table above.',
+        notes: 'Rule 110 is Turing-complete. Persistent localized structures ("particles") drift across the background, colliding and decaying into new patterns.',
+        legend: [
+          { color: 'var(--cell-1d-alive)', label: 'Active (1)' },
+          { color: 'var(--cell-1d-dead)', label: 'Inactive (0)' }
+        ]
+      },
+      rule30: {
+        dim: '1D',
+        ruleNumber: 30,
+        badge: '1D ELEMENTARY AUTOMATON',
+        name: 'Rule 30',
+        codeLabel: 'CODE: 30 (00011110₂)',
+        summary: 'A chaotic 1D automaton discovered by Stephen Wolfram. From a single active cell, it produces a strikingly asymmetric, pseudo-random triangle.',
+        how: 'Applies the binary rule 00011110 to each 3-cell neighborhood. Even simple single-cell seeds quickly lose obvious symmetry.',
+        notes: 'The center column of Rule 30 behaves so unpredictably that it has been used as a pseudo-random number generator.',
+        legend: [
+          { color: 'var(--cell-1d-alive)', label: 'Active (1)' },
+          { color: 'var(--cell-1d-dead)', label: 'Inactive (0)' }
+        ]
+      },
+      rule90: {
+        dim: '1D',
+        ruleNumber: 90,
+        badge: '1D ELEMENTARY AUTOMATON',
+        name: 'Rule 90',
+        codeLabel: 'CODE: 90 (01011010₂)',
+        summary: 'A purely additive (XOR) automaton that generates the Sierpinski triangle fractal from a single active center cell.',
+        how: 'A cell becomes active if exactly one of its left or right neighbors is active (left XOR right), ignoring its own center state.',
+        notes: 'Because the update rule is strictly linear, it produces exact self-similar nested geometry at every power-of-two scale.',
+        legend: [
+          { color: 'var(--cell-1d-alive)', label: 'Active (1)' },
+          { color: 'var(--cell-1d-dead)', label: 'Inactive (0)' }
+        ]
+      },
+      rule184: {
+        dim: '1D',
+        ruleNumber: 184,
+        badge: '1D ELEMENTARY AUTOMATON',
+        name: 'Rule 184',
+        codeLabel: 'CODE: 184 (10111000₂)',
+        summary: 'The classic "traffic flow" automaton. Active cells behave like particles or cars moving right whenever the space ahead is open.',
+        how: 'Preserves the total number of active cells on every tick: a 1 moves right into a 0, creating moving waves of density and backward-moving jams.',
+        notes: 'Demonstrates conservation laws in a discrete digital universe—a direct bridge between binary rules and physical transport.',
+        legend: [
+          { color: 'var(--cell-1d-alive)', label: 'Active (1)' },
+          { color: 'var(--cell-1d-dead)', label: 'Inactive (0)' }
+        ]
+      },
+      life: {
+        dim: '2D',
+        badge: '2D TOTALISTIC AUTOMATON',
+        name: "Conway's Game of Life",
+        codeLabel: 'CODE: B3/S23 (MOORE)',
+        summary: 'A 2-state universe where living cells survive with 2–3 neighbors and dead cells are born with exactly 3 neighbors.',
+        how: 'Each cell counts its 8 surrounding Moore neighbors. Underpopulation (<2) and overpopulation (>3) cause death; 3 neighbors trigger birth.',
+        notes: 'Supports stable still lifes, oscillators, propagating gliders (1st-order VSMs), and universal glider-gun machinery.',
+        legend: [
+          { color: 'var(--cell-alive)', label: 'Alive (1)' },
+          { color: 'var(--cell-dead)', label: 'Dead (0)' }
+        ]
+      },
+      brians: {
+        dim: '2D',
+        badge: '3-STATE EXCITABLE AUTOMATON',
+        name: "Brian's Brain",
+        codeLabel: 'CODE: B2/S/3 (MOORE)',
+        summary: 'A 3-state model inspired by biological neurons: firing (alive), refractory (dying), and resting (dead).',
+        how: 'Dead cells fire with exactly 2 firing neighbors. Firing cells always become dying on the next tick, then dead on the tick after.',
+        notes: 'The cooldown state prevents static blocks from forming, generating nonstop cascading waves and fast-moving spaceships.',
+        legend: [
+          { color: 'var(--cell-alive)', label: 'Firing (1)' },
+          { color: 'var(--cell-state-2)', label: 'Dying (2)' },
+          { color: 'var(--cell-dead)', label: 'Dead (0)' }
+        ]
+      },
+      starwars: {
+        dim: '2D',
+        badge: '4-STATE GENERATIONS AUTOMATON',
+        name: 'Star Wars',
+        codeLabel: 'CODE: 345/2/4 (MOORE)',
+        summary: 'A 4-state Generations rule where living cells decay through multiple trailing states before returning to empty space.',
+        how: 'Dead cells are born with 2 alive neighbors; alive cells survive with 3, 4, or 5 neighbors. Otherwise they step through decay states 2 → 3 → 0.',
+        notes: 'Decaying trails shield regions from immediate re-ignition, carving out self-sustaining filaments and crystal-like bursts.',
+        legend: [
+          { color: 'var(--cell-alive)', label: 'Alive (1)' },
+          { color: 'var(--cell-state-2)', label: 'Trail 1 (2)' },
+          { color: 'var(--cell-state-3)', label: 'Trail 2 (3)' },
+          { color: 'var(--cell-dead)', label: 'Dead (0)' }
+        ]
+      },
+      highlife: {
+        dim: '2D',
+        badge: '2D LIFE-LIKE VARIANT',
+        name: 'HighLife',
+        codeLabel: 'CODE: B36/S23 (MOORE)',
+        summary: 'Identical to Game of Life with one extra birth condition: a dead cell also comes alive with 6 neighbors.',
+        how: 'Follows B3/S23 plus birth at 6 neighbors. Small seeds behave much like Life, but larger interactions diverge sharply.',
+        notes: 'Famous for hosting a compact self-replicator pattern that builds copies of itself as it expands outward.',
+        legend: [
+          { color: 'var(--cell-alive)', label: 'Alive (1)' },
+          { color: 'var(--cell-dead)', label: 'Dead (0)' }
+        ]
+      }
+    };
+
+    const VSM_CATEGORIES = [
+      { id: 'movers', label: '1st-Order (Movers)' },
+      { id: 'oscillators', label: 'Oscillators (Clocks)' },
+      { id: 'machinery', label: 'Higher-Order (Machinery)' }
+    ];
+
+    const VSM_STAMPS = {
+      glider: {
+        category: 'movers',
+        name: 'Glider',
+        badge: '1st-Order VSM // Glider — Moves diagonally at c/4',
+        cells: [[1,0],[2,1],[0,2],[1,2],[2,2]]
+      },
+      lwss: {
+        category: 'movers',
+        name: 'LWSS',
+        badge: '1st-Order VSM // Lightweight Spaceship — Moves horizontally at c/2',
+        cells: [[1,0],[4,0],[0,1],[0,2],[4,2],[0,3],[1,3],[2,3],[3,3]]
+      },
+      mwss: {
+        category: 'movers',
+        name: 'MWSS',
+        badge: '1st-Order VSM // Middleweight Spaceship — Moves horizontally at c/2',
+        cells: [[2,0],[0,1],[4,1],[5,2],[0,3],[5,3],[1,4],[2,4],[3,4],[4,4],[5,4]]
+      },
+      blinker: {
+        category: 'oscillators',
+        name: 'Blinker',
+        badge: 'Period-2 Oscillator // Blinker — Simple clock flip-flop',
+        cells: [[0,0],[1,0],[2,0]]
+      },
+      toad: {
+        category: 'oscillators',
+        name: 'Toad',
+        badge: 'Period-2 Oscillator // Toad — Compact 6-cell blinker',
+        cells: [[1,0],[2,0],[3,0],[0,1],[1,1],[2,1]]
+      },
+      beacon: {
+        category: 'oscillators',
+        name: 'Beacon',
+        badge: 'Period-2 Oscillator // Beacon — Coupled pair of 2×2 blocks',
+        cells: [[0,0],[1,0],[0,1],[3,2],[2,3],[3,3]]
+      },
+      pulsar: {
+        category: 'oscillators',
+        name: 'Pulsar',
+        badge: 'Period-3 Oscillator // Pulsar — Symmetric 3-phase oscillator',
+        cells: [
+          [2,0],[3,0],[4,0],[8,0],[9,0],[10,0],
+          [0,2],[5,2],[7,2],[12,2],
+          [0,3],[5,3],[7,3],[12,3],
+          [0,4],[5,4],[7,4],[12,4],
+          [2,5],[3,5],[4,5],[8,5],[9,5],[10,5],
+          [2,7],[3,7],[4,7],[8,7],[9,7],[10,7],
+          [0,8],[5,8],[7,8],[12,8],
+          [0,9],[5,9],[7,9],[12,9],
+          [0,10],[5,10],[7,10],[12,10],
+          [2,12],[3,12],[4,12],[8,12],[9,12],[10,12]
+        ]
+      },
+      pentadecathlon: {
+        category: 'oscillators',
+        name: 'Pentadecathlon',
+        badge: 'Period-15 Oscillator // Pentadecathlon — Long-cycle clock',
+        cells: [[2,0],[7,0],[0,1],[1,1],[3,1],[4,1],[5,1],[6,1],[8,1],[9,1],[2,2],[7,2]]
+      },
+      gosper: {
+        category: 'machinery',
+        name: 'Gosper Gun',
+        badge: 'Higher-Order VSM // Gosper Glider Gun — Period-30 emitter',
+        cells: [
+          [24,0],[22,1],[24,1],[12,2],[13,2],[20,2],[21,2],[34,2],[35,2],
+          [11,3],[15,3],[20,3],[21,3],[34,3],[35,3],[0,4],[1,4],[10,4],[16,4],
+          [20,4],[21,4],[0,5],[1,5],[10,5],[14,5],[16,5],[17,5],[22,5],[24,5],
+          [10,6],[16,6],[24,6],[11,7],[15,7],[12,8],[13,8]
+        ]
+      },
+      rpentomino: {
+        category: 'machinery',
+        name: 'R-Pentomino',
+        badge: 'Methuselah // R-Pentomino — 5 cells evolving for 1,103 ticks',
+        cells: [[1,0],[2,0],[0,1],[1,1],[1,2]]
+      },
+      switchengine: {
+        category: 'machinery',
+        name: 'Switch Engine',
+        badge: 'Higher-Order VSM // Switch Engine — Diagonal puffer growth seed',
+        cells: [[1,0],[3,0],[0,1],[3,2],[2,3],[3,3],[4,3]]
+      },
+      collisionLab: {
+        category: 'machinery',
+        name: 'Collision Lab',
+        badge: 'VSM Interaction // Two opposing gliders set to collide',
+        cells: [
+          [1,0],[2,1],[0,2],[1,2],[2,2],
+          [13,10],[12,11],[12,12],[13,12],[14,12]
+        ]
+      }
+    };
+
+    /* =========================================================================
+       SIMULATION STATE
+       ========================================================================= */
+    let appMode = 'explore'; // 'explore' | 'create'
+    let currentModelKey = 'rule110';
+    let currentRuleNumber = 110;
+    let seedMode = 'center';
+
+    const customConfig = {
+      dim: '2D',
+      rule1D: 110,
+      neighborhood: 'moore',
+      birth: new Set([3]),
+      survive: new Set([2, 3]),
+      states: 2
+    };
+
+    let cols = 100;
+    let rows = 52;
+    let cellSize = 10;
+    let fps = 12;
+    let isRunning = false;
+    let generation = 0;
+    let lastFrameTime = 0;
+
+    let grid = new Uint8Array(1);
+    let nextGrid = new Uint8Array(1);
+    let ageGrid = new Uint16Array(1);
+    let currentRow1D = 0;
+
+    let activeTool = 'draw'; // 'draw' | 'erase' | 'stamp' | 'pan'
+    let drawMode = 1;
+    let selectedStampKey = 'glider';
+    let stampRotation = 0;
+    let wrapEdges = true;
+    let ageFade = false;
+
+    let zoom = 1;
+    let panX = 0;
+    let panY = 0;
+    let isPointerDown = false;
+    let isPanning = false;
+    let spaceHeld = false;
+    let lastPanClientX = 0;
+    let lastPanClientY = 0;
+    let hoverCell = null;
+    let toastTimer = null;
+
+    /* =========================================================================
+       CORE HELPERS
+       ========================================================================= */
+    function activeDim() {
+      return appMode === 'explore' ? MODELS[currentModelKey].dim : customConfig.dim;
+    }
+
+    function showToast(msg) {
+      if (!toastEl) return;
+      toastEl.textContent = msg;
+      toastEl.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => toastEl.classList.remove('show'), 1800);
+    }
+
+    function formatCustomRuleCode() {
+      if (customConfig.dim === '1D') {
+        return `RULE ${customConfig.rule1D}`;
+      }
+      const b = Array.from(customConfig.birth).sort((a, z) => a - z).join('');
+      const s = Array.from(customConfig.survive).sort((a, z) => a - z).join('');
+      const nb = customConfig.neighborhood === 'vonNeumann' ? 'VN' : 'M';
+      return `B${b}/S${s}/${customConfig.states} (${nb})`;
+    }
+
+    function getCSSVar(name) {
+      return getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+    }
+
+    function updateRule1DCodeUI() {
+      const rule = appMode === 'explore' ? currentRuleNumber : customConfig.rule1D;
+      const bin = rule.toString(2).padStart(8, '0');
+      if (rule1dCodeLabel) rule1dCodeLabel.textContent = `RULE ${rule} (${bin})`;
+      if (activeRuleReadout) activeRuleReadout.textContent = `RULE ${rule}`;
+    }
+
+    function build1DLookupStrip() {
+      if (!lookupCellsEl) return;
+      lookupCellsEl.innerHTML = '';
+      const rule = appMode === 'explore' ? currentRuleNumber : customConfig.rule1D;
+      for (let i = 7; i >= 0; i--) {
+        const l = (i >> 2) & 1;
+        const c = (i >> 1) & 1;
+        const r = i & 1;
+        const out = (rule >> i) & 1;
+
+        const item = document.createElement('div');
+        item.className = 'lookup-item';
+        item.title = `Toggle output for ${l}${c}${r}`;
+        item.innerHTML = `
+          <div class="neighborhood-trio">
+            <span class="mini-box ${l ? 'on' : ''}"></span>
+            <span class="mini-box ${c ? 'on' : ''}"></span>
+            <span class="mini-box ${r ? 'on' : ''}"></span>
+          </div>
+          <span class="lookup-arrow">↓</span>
+          <span class="lookup-out ${out ? 'on' : ''}"></span>
+        `;
+        item.addEventListener('click', () => {
+          const nextRule = rule ^ (1 << i);
+          if (appMode === 'explore') {
+            currentRuleNumber = nextRule;
+          } else {
+            customConfig.rule1D = nextRule;
+            customRule1DInput.value = nextRule;
+            customCodePill.textContent = `CODE: ${formatCustomRuleCode()}`;
+          }
+          updateRule1DCodeUI();
+          build1DLookupStrip();
+          recompute1DFromSeed();
+        });
+        lookupCellsEl.appendChild(item);
+      }
+    }
+
+    function getRotatedStampCells(key, rotation) {
+      const stamp = VSM_STAMPS[key] || VSM_STAMPS.glider;
+      let pts = stamp.cells.map(([x, y]) => [x, y]);
+      for (let r = 0; r < (rotation % 4); r++) {
+        pts = pts.map(([x, y]) => [-y, x]);
+      }
+      let minX = Infinity, minY = Infinity;
+      pts.forEach(([x, y]) => {
+        if (x < minX) minX = x;
+        if (y < minY) minY = y;
+      });
+      return pts.map(([x, y]) => [x - minX, y - minY]);
+    }
+
+    function updateVsmInfoBadge() {
+      const stamp = VSM_STAMPS[selectedStampKey] || VSM_STAMPS.glider;
+      const deg = (stampRotation % 4) * 90;
+      if (vsmInfoBadge) vsmInfoBadge.textContent = `${stamp.badge} [${deg}°]`;
+    }
+
+    function buildVsmStampBar() {
+      if (!vsmStampCategories) return;
+      vsmStampCategories.innerHTML = '';
+      VSM_CATEGORIES.forEach((cat) => {
+        const row = document.createElement('div');
+        row.className = 'vsm-cat-row';
+        const label = document.createElement('span');
+        label.className = 'vsm-cat-label';
+        label.textContent = cat.label;
+        row.appendChild(label);
+
+        Object.entries(VSM_STAMPS).forEach(([key, stamp]) => {
+          if (stamp.category !== cat.id) return;
+          const btn = document.createElement('button');
+          btn.className = 'stamp-btn' + (selectedStampKey === key ? ' active' : '');
+          btn.textContent = stamp.name;
+          btn.addEventListener('click', () => {
+            selectedStampKey = key;
+            stampRotation = 0;
+            updateVsmInfoBadge();
+            buildVsmStampBar();
+            render();
+          });
+          row.appendChild(btn);
+        });
+        vsmStampCategories.appendChild(row);
+      });
+      updateVsmInfoBadge();
+    }
+
+    function stampAtCell(cx, cy, announce = true) {
+      if (activeDim() !== '2D') return;
+      const cells = getRotatedStampCells(selectedStampKey, stampRotation);
+      cells.forEach(([dx, dy]) => {
+        let nx = cx + dx;
+        let ny = cy + dy;
+        if (wrapEdges) {
+          nx = (nx + cols) % cols;
+          ny = (ny + rows) % rows;
+        }
+        if (nx >= 0 && nx < cols && ny >= 0 && ny < rows) {
+          const idx = ny * cols + nx;
+          grid[idx] = 1;
+          ageGrid[idx] = 1;
+        }
+      });
+      updateStatus();
+      render();
+      if (announce) {
+        const stamp = VSM_STAMPS[selectedStampKey] || VSM_STAMPS.glider;
+        showToast(`STAMPED: ${stamp.name}`);
+      }
+    }
+
+    function loadPreset(presetKey) {
+      if (activeDim() !== '2D') return;
+      clearSimulation();
+      selectedStampKey = VSM_STAMPS[presetKey] ? presetKey : 'glider';
+      stampRotation = 0;
+      const cells = getRotatedStampCells(selectedStampKey, 0);
+      let maxX = 0, maxY = 0;
+      cells.forEach(([x, y]) => {
+        if (x > maxX) maxX = x;
+        if (y > maxY) maxY = y;
+      });
+      stampAtCell(Math.floor((cols - maxX) / 2), Math.floor((rows - maxY) / 2), true);
+      resetView();
+    }
+
+    /* =========================================================================
+       CANVAS SIZING & SIMULATION ENGINE
+       ========================================================================= */
+    function initCanvasSize(preserveGrid = false) {
+      const rect = canvasFrame.getBoundingClientRect();
+      const dpr = window.devicePixelRatio || 1;
+      const viewW = Math.max(200, Math.floor(rect.width));
+      const viewH = Math.max(200, Math.floor(rect.height));
+
+      canvas.width = Math.floor(viewW * dpr);
+      canvas.height = Math.floor(viewH * dpr);
+      canvas.style.width = `${viewW}px`;
+      canvas.style.height = `${viewH}px`;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+      const dim = activeDim();
+      let newCols, newRows;
+      if (dim === '1D') {
+        newCols = Math.max(20, Math.floor(viewW / cellSize));
+        newRows = Math.max(20, Math.floor(viewH / cellSize));
+      } else {
+        // Match viewport aspect ratio targeting ~252,000 cells (like 600x420)
+        const aspect = viewW / viewH;
+        const targetArea = 252000;
+        newRows = Math.max(80, Math.round(Math.sqrt(targetArea / aspect)));
+        newCols = Math.max(80, Math.round(newRows * aspect));
+      }
+
+      if (!preserveGrid || newCols !== cols || newRows !== rows) {
+        cols = newCols;
+        rows = newRows;
+        grid = new Uint8Array(cols * rows);
+        nextGrid = new Uint8Array(cols * rows);
+        ageGrid = new Uint16Array(cols * rows);
+        if (!preserveGrid) {
+          resetSimulation();
+        }
+      }
+
+      if (dim === '2D') {
+        if (!preserveGrid) resetView();
+        else clampPan();
+      } else {
+        zoom = 1;
+        panX = 0;
+        panY = 0;
+      }
+
+      updateStatus();
+      render();
+    }
+
+    function clearSimulation() {
+      grid.fill(0);
+      nextGrid.fill(0);
+      ageGrid.fill(0);
+      generation = 0;
+      currentRow1D = 0;
+      updateStatus();
+      render();
+    }
+
+    function seed1DRow0() {
+      grid.fill(0);
+      generation = 0;
+      currentRow1D = 0;
+      if (seedMode === 'center') {
+        grid[Math.floor(cols / 2)] = 1;
+      } else {
+        for (let x = 0; x < cols; x++) {
+          grid[x] = Math.random() < 0.5 ? 1 : 0;
+        }
+      }
+    }
+
+    function recompute1DFromSeed() {
+      const firstRow = new Uint8Array(cols);
+      for (let x = 0; x < cols; x++) firstRow[x] = grid[x];
+      const stepsToRun = Math.min(currentRow1D, rows - 1);
+      grid.fill(0);
+      for (let x = 0; x < cols; x++) grid[x] = firstRow[x];
+      currentRow1D = 0;
+      generation = 0;
+      for (let s = 0; s < stepsToRun; s++) {
+        step1D(false);
+      }
+      updateStatus();
+      render();
+    }
+
+    function seed2DRandom() {
+      grid.fill(0);
+      ageGrid.fill(0);
+      generation = 0;
+      const density = (appMode === 'explore' && (currentModelKey === 'brians' || currentModelKey === 'starwars')) ? 0.18 : 0.28;
+      for (let i = 0; i < grid.length; i++) {
+        if (Math.random() < density) {
+          grid[i] = 1;
+          ageGrid[i] = 1;
+        }
+      }
+      updateStatus();
+      render();
+    }
+
+    function resetSimulation() {
+      if (activeDim() === '1D') {
+        seed1DRow0();
+        for (let r = 0; r < rows - 1; r++) step1D(false);
+      } else {
+        seed2DRandom();
+      }
+      updateStatus();
+      render();
+    }
+
+    function step1D(shouldRender = true) {
+      const rule = appMode === 'explore' ? currentRuleNumber : customConfig.rule1D;
+      let targetRow = currentRow1D + 1;
+      if (targetRow >= rows) {
+        // Scroll upward by 1 row
+        grid.copyWithin(0, cols);
+        targetRow = rows - 1;
+        currentRow1D = rows - 2;
+      }
+      const prevRowOffset = currentRow1D * cols;
+      const nextRowOffset = targetRow * cols;
+      for (let x = 0; x < cols; x++) {
+        const l = grid[prevRowOffset + ((x - 1 + cols) % cols)];
+        const c = grid[prevRowOffset + x];
+        const r = grid[prevRowOffset + ((x + 1) % cols)];
+        const pattern = (l << 2) | (c << 1) | r;
+        grid[nextRowOffset + x] = (rule >> pattern) & 1;
+      }
+      currentRow1D = targetRow;
+      generation++;
+      if (shouldRender) {
+        updateStatus();
+        render();
+      }
+    }
+
+    function getActive2DRule() {
+      if (appMode === 'create') {
+        return {
+          neighborhood: customConfig.neighborhood,
+          birth: customConfig.birth,
+          survive: customConfig.survive,
+          states: customConfig.states
+        };
+      }
+      if (currentModelKey === 'brians') {
+        return { neighborhood: 'moore', birth: new Set([2]), survive: new Set(), states: 3 };
+      }
+      if (currentModelKey === 'starwars') {
+        return { neighborhood: 'moore', birth: new Set([2]), survive: new Set([3, 4, 5]), states: 4 };
+      }
+      if (currentModelKey === 'highlife') {
+        return { neighborhood: 'moore', birth: new Set([3, 6]), survive: new Set([2, 3]), states: 2 };
+      }
+      return { neighborhood: 'moore', birth: new Set([3]), survive: new Set([2, 3]), states: 2 };
+    }
+
+    function step2D() {
+      const rule = getActive2DRule();
+      const isVN = rule.neighborhood === 'vonNeumann';
+      const maxState = rule.states;
+
+      for (let y = 0; y < rows; y++) {
+        const yOff = y * cols;
+        for (let x = 0; x < cols; x++) {
+          const idx = yOff + x;
+          const state = grid[idx];
+
+          if (state > 1) {
+            nextGrid[idx] = state + 1 < maxState ? state + 1 : 0;
+            ageGrid[idx] = 0;
+            continue;
+          }
+
+          let n = 0;
+          if (wrapEdges) {
+            const ym1 = ((y - 1 + rows) % rows) * cols;
+            const yp1 = ((y + 1) % rows) * cols;
+            const xm1 = (x - 1 + cols) % cols;
+            const xp1 = (x + 1) % cols;
+            if (grid[ym1 + x] === 1) n++;
+            if (grid[yp1 + x] === 1) n++;
+            if (grid[yOff + xm1] === 1) n++;
+            if (grid[yOff + xp1] === 1) n++;
+            if (!isVN) {
+              if (grid[ym1 + xm1] === 1) n++;
+              if (grid[ym1 + xp1] === 1) n++;
+              if (grid[yp1 + xm1] === 1) n++;
+              if (grid[yp1 + xp1] === 1) n++;
+            }
+          } else {
+            const y0 = Math.max(0, y - 1);
+            const y1 = Math.min(rows - 1, y + 1);
+            const x0 = Math.max(0, x - 1);
+            const x1 = Math.min(cols - 1, x + 1);
+            for (let ny = y0; ny <= y1; ny++) {
+              const nOff = ny * cols;
+              for (let nx = x0; nx <= x1; nx++) {
+                if (nx === x && ny === y) continue;
+                if (isVN && nx !== x && ny !== y) continue;
+                if (grid[nOff + nx] === 1) n++;
+              }
+            }
+          }
+
+          if (state === 1) {
+            if (rule.survive.has(n)) {
+              nextGrid[idx] = 1;
+              ageGrid[idx] = Math.min(60, ageGrid[idx] + 1);
+            } else {
+              nextGrid[idx] = maxState > 2 ? 2 : 0;
+              ageGrid[idx] = 0;
+            }
+          } else {
+            if (rule.birth.has(n)) {
+              nextGrid[idx] = 1;
+              ageGrid[idx] = 1;
+            } else {
+              nextGrid[idx] = 0;
+              ageGrid[idx] = 0;
+            }
+          }
+        }
+      }
+
+      const tmp = grid;
+      grid = nextGrid;
+      nextGrid = tmp;
+      generation++;
+      updateStatus();
+      render();
+    }
+
+    function updateStatus() {
+      let live = 0;
+      for (let i = 0; i < grid.length; i++) {
+        if (grid[i] === 1) live++;
+      }
+      if (genCountEl) genCountEl.textContent = generation;
+      if (liveCountEl) liveCountEl.textContent = live;
+      if (gridDimsEl) gridDimsEl.textContent = `${cols}×${rows}`;
+    }
+
+    function render() {
+      const viewW = parseFloat(canvas.style.width) || 0;
+      const viewH = parseFloat(canvas.style.height) || 0;
+      if (!viewW || !viewH) return;
+
+      const dim = activeDim();
+      if (dim === '1D') {
+        const bgDead = getCSSVar('--cell-1d-dead');
+        const bgAlive = getCSSVar('--cell-1d-alive');
+        ctx.fillStyle = bgDead;
+        ctx.fillRect(0, 0, viewW, viewH);
+
+        ctx.fillStyle = bgAlive;
+        for (let y = 0; y < rows; y++) {
+          const yOff = y * cols;
+          const py = y * cellSize;
+          for (let x = 0; x < cols; x++) {
+            if (grid[yOff + x] === 1) {
+              ctx.fillRect(x * cellSize, py, cellSize, cellSize);
+            }
+          }
+        }
+        return;
+      }
+
+      // 2D Render with Pan & Zoom
+      const bgDead = getCSSVar('--cell-dead');
+      const colAlive = getCSSVar('--cell-alive');
+      const colS2 = getCSSVar('--cell-state-2');
+      const colS3 = getCSSVar('--cell-state-3');
+      const colS4 = getCSSVar('--cell-state-4');
+      const colS5 = getCSSVar('--cell-state-5');
+      const gridColor = getCSSVar('--bg-canvas-grid');
+      const hoverColor = getCSSVar('--hover-stroke');
+
+      ctx.fillStyle = bgDead;
+      ctx.fillRect(0, 0, viewW, viewH);
+
+      const effSize = cellSize * zoom;
+      const startX = Math.max(0, Math.floor(-panX / effSize));
+      const endX = Math.min(cols - 1, Math.ceil((viewW - panX) / effSize));
+      const startY = Math.max(0, Math.floor(-panY / effSize));
+      const endY = Math.min(rows - 1, Math.ceil((viewH - panY) / effSize));
+
+      const showAge = ageFade && appMode === 'explore' && (currentModelKey === 'life' || currentModelKey === 'highlife');
+
+      for (let y = startY; y <= endY; y++) {
+        const yOff = y * cols;
+        const py = panY + y * effSize;
+        for (let x = startX; x <= endX; x++) {
+          const s = grid[yOff + x];
+          if (s === 0) continue;
+          const px = panX + x * effSize;
+          if (s === 1) {
+            if (showAge && ageGrid[yOff + x] > 1) {
+              const alpha = Math.max(0.32, 1 - (ageGrid[yOff + x] - 1) * 0.04);
+              ctx.globalAlpha = alpha;
+              ctx.fillStyle = colAlive;
+              ctx.fillRect(px, py, effSize + 0.3, effSize + 0.3);
+              ctx.globalAlpha = 1;
+            } else {
+              ctx.fillStyle = colAlive;
+              ctx.fillRect(px, py, effSize + 0.3, effSize + 0.3);
+            }
+          } else if (s === 2) {
+            ctx.fillStyle = colS2;
+            ctx.fillRect(px, py, effSize + 0.3, effSize + 0.3);
+          } else if (s === 3) {
+            ctx.fillStyle = colS3;
+            ctx.fillRect(px, py, effSize + 0.3, effSize + 0.3);
+          } else if (s === 4) {
+            ctx.fillStyle = colS4;
+            ctx.fillRect(px, py, effSize + 0.3, effSize + 0.3);
+          } else {
+            ctx.fillStyle = colS5;
+            ctx.fillRect(px, py, effSize + 0.3, effSize + 0.3);
+          }
+        }
+      }
+
+      if (effSize >= 6) {
+        ctx.strokeStyle = gridColor;
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        for (let x = startX; x <= endX + 1; x++) {
+          const px = panX + x * effSize;
+          ctx.moveTo(px, Math.max(0, panY));
+          ctx.lineTo(px, Math.min(viewH, panY + rows * effSize));
+        }
+        for (let y = startY; y <= endY + 1; y++) {
+          const py = panY + y * effSize;
+          ctx.moveTo(Math.max(0, panX), py);
+          ctx.lineTo(Math.min(viewW, panX + cols * effSize), py);
+        }
+        ctx.stroke();
+      }
+
+      if (hoverCell && !isPanning && !spaceHeld) {
+        if (activeTool === 'stamp') {
+          const cells = getRotatedStampCells(selectedStampKey, stampRotation);
+          ctx.save();
+          ctx.globalAlpha = 0.55;
+          ctx.fillStyle = '#3AB4D9';
+          cells.forEach(([dx, dy]) => {
+            let nx = hoverCell.x + dx;
+            let ny = hoverCell.y + dy;
+            if (wrapEdges) {
+              nx = (nx + cols) % cols;
+              ny = (ny + rows) % rows;
+            }
+            if (nx >= 0 && nx < cols && ny >= 0 && ny < rows) {
+              ctx.fillRect(panX + nx * effSize, panY + ny * effSize, effSize, effSize);
+            }
+          });
+          ctx.restore();
+        } else if (activeTool === 'draw' || activeTool === 'erase') {
+          ctx.strokeStyle = hoverColor;
+          ctx.lineWidth = 2;
+          ctx.strokeRect(
+            panX + hoverCell.x * effSize + 1,
+            panY + hoverCell.y * effSize + 1,
+            Math.max(2, effSize - 2),
+            Math.max(2, effSize - 2)
+          );
+        }
+      }
+    }
+
+    /* =========================================================================
+       CANVAS POINTER & WHEEL INTERACTIONS
+       ========================================================================= */
+    function getCellFromPointerEvent(e) {
+      const rect = canvas.getBoundingClientRect();
+      const lx = e.clientX - rect.left;
+      const ly = e.clientY - rect.top;
+      const effSize = cellSize * zoom;
+      const cx = Math.floor((lx - panX) / effSize);
+      const cy = Math.floor((ly - panY) / effSize);
+      if (cx >= 0 && cx < cols && cy >= 0 && cy < rows) {
+        return { x: cx, y: cy };
+      }
+      return null;
+    }
+
+    canvas.addEventListener('pointerdown', (e) => {
+      if (activeDim() !== '2D') return;
+      canvas.setPointerCapture(e.pointerId);
+
+      if (activeTool === 'pan' || spaceHeld || e.button === 1) {
+        isPanning = true;
+        lastPanClientX = e.clientX;
+        lastPanClientY = e.clientY;
+        canvas.style.cursor = 'grabbing';
+        return;
+      }
+
+      const cell = getCellFromPointerEvent(e);
+      if (!cell) return;
+
+      if (activeTool === 'stamp') {
+        stampAtCell(cell.x, cell.y, true);
+        return;
+      }
+
+      isPointerDown = true;
+      const idx = cell.y * cols + cell.x;
+      grid[idx] = drawMode;
+      ageGrid[idx] = drawMode === 1 ? 1 : 0;
+      updateStatus();
+      render();
+    });
+
+    canvas.addEventListener('pointermove', (e) => {
+      if (activeDim() !== '2D') return;
+      if (isPanning) {
+        panX += e.clientX - lastPanClientX;
+        panY += e.clientY - lastPanClientY;
+        lastPanClientX = e.clientX;
+        lastPanClientY = e.clientY;
+        clampPan();
+        render();
+        return;
+      }
+
+      const cell = getCellFromPointerEvent(e);
+      hoverCell = cell;
+
+      if (isPointerDown && cell && (activeTool === 'draw' || activeTool === 'erase')) {
+        const idx = cell.y * cols + cell.x;
+        grid[idx] = drawMode;
+        ageGrid[idx] = drawMode === 1 ? 1 : 0;
+        updateStatus();
+      }
+      render();
+    });
+
+    canvas.addEventListener('pointerup', (e) => {
+      isPointerDown = false;
+      isPanning = false;
+      if (canvas.hasPointerCapture(e.pointerId)) {
+        canvas.releasePointerCapture(e.pointerId);
+      }
+      canvas.style.cursor = (activeTool === 'pan' || spaceHeld) ? 'grab' : 'crosshair';
+    });
+
+    canvas.addEventListener('pointerleave', () => {
+      hoverCell = null;
+      render();
+    });
+
+    canvas.addEventListener('wheel', (e) => {
+      if (activeDim() !== '2D') return;
+      e.preventDefault();
+      const rect = canvas.getBoundingClientRect();
+      const mx = e.clientX - rect.left;
+      const my = e.clientY - rect.top;
+      const factor = e.deltaY < 0 ? 1.15 : 1 / 1.15;
+      const minZoom = getMinZoom();
+      const nextZoom = Math.max(minZoom, Math.min(4, zoom * factor));
+      panX = mx - ((mx - panX) / zoom) * nextZoom;
+      panY = my - ((my - panY) / zoom) * nextZoom;
+      zoom = nextZoom;
+      clampPan();
+      if (zoomReadout) zoomReadout.textContent = `${Math.round(zoom * 100)}%`;
+      render();
+    }, { passive: false });
+
+    /* =========================================================================
+       UI SYNCHRONIZATION & EXPLAINER RENDERING
+       ========================================================================= */
+    function renderNeighborhoodSVG(dim, neighborhood = 'moore') {
+      const container = document.getElementById('neighborhoodSvg');
+      const caption = document.getElementById('diagramCaption');
+      if (dim === '1D') {
+        container.innerHTML = `
+          <svg width="120" height="72" viewBox="0 0 120 72" aria-label="1D Neighborhood">
+            <rect x="16" y="8" width="24" height="24" fill="#3AB4D9" stroke="#1A1A1A" stroke-width="2.5"/>
+            <rect x="48" y="8" width="24" height="24" fill="#1A1A1A" stroke="#1A1A1A" stroke-width="2.5"/>
+            <rect x="80" y="8" width="24" height="24" fill="#3AB4D9" stroke="#1A1A1A" stroke-width="2.5"/>
+            <line x1="60" y1="34" x2="60" y2="44" stroke="currentColor" stroke-width="2.5"/>
+            <rect x="48" y="46" width="24" height="20" fill="#F2D628" stroke="#1A1A1A" stroke-width="2.5"/>
+          </svg>`;
+        caption.textContent = '1D Neighborhood: Left + Center + Right → Next State Below';
+      } else {
+        const isVN = neighborhood === 'vonNeumann';
+        let cells = '';
+        for (let r = 0; r < 3; r++) {
+          for (let c = 0; c < 3; c++) {
+            const x = 18 + c * 28;
+            const y = 6 + r * 24;
+            const isCenter = r === 1 && c === 1;
+            const isDiag = r !== 1 && c !== 1;
+            let fill = '#3AB4D9';
+            if (isCenter) fill = '#1A1A1A';
+            else if (isVN && isDiag) fill = 'transparent';
+            cells += `<rect x="${x}" y="${y}" width="22" height="19" fill="${fill}" stroke="#1A1A1A" stroke-width="2"/>`;
+          }
+        }
+        container.innerHTML = `<svg width="114" height="80" viewBox="0 0 114 80" aria-label="2D Neighborhood">${cells}</svg>`;
+        caption.textContent = isVN
+          ? 'von Neumann Neighborhood (4 orthogonal neighbors)'
+          : 'Moore Neighborhood (8 surrounding neighbors)';
+      }
+    }
+
+    function renderLegend(targetEl, items) {
+      targetEl.innerHTML = '';
+      items.forEach((item) => {
+        const div = document.createElement('div');
+        div.className = 'legend-item';
+        div.innerHTML = `<span class="swatch" style="background:${item.color};"></span><span>${item.label}</span>`;
+        targetEl.appendChild(div);
+      });
+    }
+
+    function setTool(tool) {
+      activeTool = tool;
+      drawMode = tool === 'erase' ? 0 : 1;
+      drawToolBtn.classList.toggle('active', tool === 'draw');
+      eraseToolBtn.classList.toggle('active', tool === 'erase');
+      stampToolBtn.classList.toggle('active', tool === 'stamp');
+      panToolBtn.classList.toggle('active', tool === 'pan');
+      canvas.style.cursor = tool === 'pan' ? 'grab' : 'crosshair';
+      vsmStampBar.classList.toggle('visible', activeDim() === '2D' && tool === 'stamp');
+      if (tool === 'stamp') buildVsmStampBar();
+      render();
+    }
+
+    function syncDimensionControls() {
+      const dim = activeDim();
+      const is1D = dim === '1D';
+      const is2D = !is1D;
+
+      rule1dStrip.classList.toggle('visible', is1D);
+      seedToggle.classList.toggle('visible', is1D);
+      toolGroup.classList.toggle('visible', is2D);
+      edgeWrapBtn.style.display = is2D ? 'inline-block' : 'none';
+      viewControls.classList.toggle('visible', is2D);
+
+      const showAge = is2D && appMode === 'explore' && (currentModelKey === 'life' || currentModelKey === 'highlife');
+      ageToggleBtn.style.display = showAge ? 'inline-block' : 'none';
+
+      vsmStampBar.classList.toggle('visible', is2D && activeTool === 'stamp');
+      if (is2D && activeTool === 'stamp') buildVsmStampBar();
+
+      if (is1D) {
+        updateRule1DCodeUI();
+        build1DLookupStrip();
+      }
+    }
+
+    function setAppMode(mode) {
+      appMode = mode;
+      const isExplore = mode === 'explore';
+      modeExploreBtn.classList.toggle('active', isExplore);
+      modeExploreBtn.setAttribute('aria-selected', String(isExplore));
+      modeCreateBtn.classList.toggle('active', !isExplore);
+      modeCreateBtn.setAttribute('aria-selected', String(!isExplore));
+
+      exploreSelector.style.display = isExplore ? 'flex' : 'none';
+      exploreSidebar.style.display = isExplore ? 'flex' : 'none';
+      createSidebar.style.display = isExplore ? 'none' : 'flex';
+
+      if (isExplore) {
+        updateExplainer();
+      } else {
+        updateCreateSidebarUI();
+      }
+      initCanvasSize(false);
+    }
+
+    function updateExplainer() {
+      const model = MODELS[currentModelKey];
+      document.getElementById('explainerBadge').textContent = model.badge;
+      document.getElementById('explainerTitle').textContent = model.name;
+      document.getElementById('explainerCode').textContent = model.codeLabel;
+      document.getElementById('explainerSummary').textContent = model.summary;
+      document.getElementById('explainerHow').textContent = model.how;
+      document.getElementById('explainerNotes').textContent = model.notes;
+
+      if (model.dim === '1D') {
+        currentRuleNumber = model.ruleNumber;
+        activeRuleReadout.textContent = `RULE ${currentRuleNumber}`;
+        renderNeighborhoodSVG('1D');
+      } else {
+        activeRuleReadout.textContent = model.name.toUpperCase();
+        renderNeighborhoodSVG('2D', 'moore');
+      }
+
+      presetsBox.classList.toggle('visible', model.dim === '2D' && currentModelKey === 'life');
+      renderLegend(document.getElementById('stateLegend'), model.legend);
+      syncDimensionControls();
+    }
+
+    function buildBSButtons() {
+      birthButtonsEl.innerHTML = '';
+      surviveButtonsEl.innerHTML = '';
+      for (let n = 0; n <= 8; n++) {
+        const bBtn = document.createElement('button');
+        bBtn.className = 'bs-btn' + (customConfig.birth.has(n) ? ' active' : '');
+        bBtn.textContent = n;
+        bBtn.addEventListener('click', () => {
+          if (customConfig.birth.has(n)) customConfig.birth.delete(n);
+          else customConfig.birth.add(n);
+          updateCreateSidebarUI();
+          render();
+        });
+        birthButtonsEl.appendChild(bBtn);
+
+        const sBtn = document.createElement('button');
+        sBtn.className = 'bs-btn' + (customConfig.survive.has(n) ? ' active' : '');
+        sBtn.textContent = n;
+        sBtn.addEventListener('click', () => {
+          if (customConfig.survive.has(n)) customConfig.survive.delete(n);
+          else customConfig.survive.add(n);
+          updateCreateSidebarUI();
+          render();
+        });
+        surviveButtonsEl.appendChild(sBtn);
+      }
+    }
+
+    function loadSavedPresets() {
+      try {
+        return JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
+      } catch {
+        return [];
+      }
+    }
+
+    function renderSavedPresets() {
+      const presets = loadSavedPresets();
+      savedPresetsListEl.innerHTML = '';
+      if (!presets.length) {
+        savedPresetsListEl.innerHTML = '<p style="font-size:0.7rem;color:var(--ink-muted);">No saved presets yet.</p>';
+        return;
+      }
+      presets.forEach((p, idx) => {
+        const item = document.createElement('div');
+        item.className = 'saved-item';
+        const info = document.createElement('div');
+        info.className = 'saved-item-info';
+        info.innerHTML = `<strong>${p.name}</strong><span>${p.code}</span>`;
+        info.addEventListener('click', () => {
+          customConfig.dim = p.dim;
+          if (p.dim === '1D') {
+            customConfig.rule1D = p.rule1D;
+            customRule1DInput.value = p.rule1D;
+          } else {
+            customConfig.neighborhood = p.neighborhood;
+            customConfig.birth = new Set(p.birth);
+            customConfig.survive = new Set(p.survive);
+            customConfig.states = p.states;
+            decaySlider.value = p.states;
+          }
+          updateCreateSidebarUI();
+          initCanvasSize(false);
+          showToast(`LOADED: ${p.name}`);
+        });
+
+        const delBtn = document.createElement('button');
+        delBtn.textContent = '×';
+        delBtn.className = 'btn-danger';
+        delBtn.style.padding = '2px 7px';
+        delBtn.style.boxShadow = 'none';
+        delBtn.addEventListener('click', () => {
+          const next = loadSavedPresets();
+          next.splice(idx, 1);
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
+          renderSavedPresets();
+        });
+
+        item.appendChild(info);
+        item.appendChild(delBtn);
+        savedPresetsListEl.appendChild(item);
+      });
+    }
+
+    function updateCreateSidebarUI() {
+      const is1D = customConfig.dim === '1D';
+      builder1DBtn.classList.toggle('active', is1D);
+      builder2DBtn.classList.toggle('active', !is1D);
+      builder1DControls.style.display = is1D ? 'flex' : 'none';
+      builder2DControls.style.display = is1D ? 'none' : 'flex';
+
+      const code = formatCustomRuleCode();
+      customCodePill.textContent = `CODE: ${code}`;
+      activeRuleReadout.textContent = code;
+
+      if (is1D) {
+        customRule1DInput.value = customConfig.rule1D;
+        renderLegend(createStateLegendEl, [
+          { color: 'var(--cell-1d-alive)', label: 'Active (1)' },
+          { color: 'var(--cell-1d-dead)', label: 'Inactive (0)' }
+        ]);
+      } else {
+        nbMooreBtn.classList.toggle('active', customConfig.neighborhood === 'moore');
+        nbVonNeumannBtn.classList.toggle('active', customConfig.neighborhood === 'vonNeumann');
+        decayValueLabel.textContent = customConfig.states;
+        decaySlider.value = customConfig.states;
+        buildBSButtons();
+
+        const legend = [{ color: 'var(--cell-alive)', label: 'Alive (1)' }];
+        for (let s = 2; s < customConfig.states; s++) {
+          legend.push({ color: `var(--cell-state-${s})`, label: `Decay (${s})` });
+        }
+        legend.push({ color: 'var(--cell-dead)', label: 'Dead (0)' });
+        renderLegend(createStateLegendEl, legend);
+      }
+
+      renderSavedPresets();
+      syncDimensionControls();
+    }
+
+    function getMinZoom() {
+      const fullW = parseFloat(canvas.style.width) || 1;
+      const fullH = parseFloat(canvas.style.height) || 1;
+      const gridW = Math.max(1, cols * cellSize);
+      const gridH = Math.max(1, rows * cellSize);
+      return Math.max(fullW / gridW, fullH / gridH);
+    }
+
+    function clampPan() {
+      const fullW = parseFloat(canvas.style.width) || 0;
+      const fullH = parseFloat(canvas.style.height) || 0;
+      const gridW = cols * cellSize * zoom;
+      const gridH = rows * cellSize * zoom;
+      const minPanX = Math.min(0, fullW - gridW);
+      const minPanY = Math.min(0, fullH - gridH);
+      panX = Math.max(minPanX, Math.min(0, panX));
+      panY = Math.max(minPanY, Math.min(0, panY));
+    }
+
+    function resetView() {
+      const fullW = parseFloat(canvas.style.width) || 0;
+      const fullH = parseFloat(canvas.style.height) || 0;
+      zoom = 1;
+      panX = (fullW - cols * cellSize * zoom) / 2;
+      panY = (fullH - rows * cellSize * zoom) / 2;
+      clampPan();
+      if (zoomReadout) zoomReadout.textContent = `${Math.round(zoom * 100)}%`;
+      if (typeof render === 'function') render();
+    }
+
+    /* =========================================================================
+       EVENT LISTENERS
+       ========================================================================= */
+    // Theme toggle
+    themeToggleBtn.addEventListener('click', () => {
+      const html = document.documentElement;
+      const isNight = html.getAttribute('data-theme') === 'night';
+      html.setAttribute('data-theme', isNight ? 'zine' : 'night');
+      themeToggleBtn.textContent = isNight ? 'THEME: DAY' : 'THEME: NIGHT';
+      render();
+    });
+
+    // Decay slider & Save/Copy preset listeners
+    decaySlider.addEventListener('input', () => {
+      customConfig.states = parseInt(decaySlider.value, 10);
+      updateCreateSidebarUI();
+      render();
+    });
+
+    savePresetBtn.addEventListener('click', () => {
+      const name = presetNameInput.value.trim() || formatCustomRuleCode();
+      const presets = loadSavedPresets();
+      presets.unshift({
+        name,
+        code: formatCustomRuleCode(),
+        dim: customConfig.dim,
+        rule1D: customConfig.rule1D,
+        neighborhood: customConfig.neighborhood,
+        birth: Array.from(customConfig.birth),
+        survive: Array.from(customConfig.survive),
+        states: customConfig.states
+      });
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(presets.slice(0, 20)));
+      presetNameInput.value = '';
+      renderSavedPresets();
+      showToast(`SAVED: ${name}`);
+    });
+
+    copyRuleCodeBtn.addEventListener('click', () => {
+      const code = formatCustomRuleCode();
+      const ta = document.createElement('textarea');
+      ta.value = code;
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        document.execCommand('copy');
+        showToast(`COPIED: ${code}`);
+      } catch {
+        showToast('COPY FAILED');
+      }
+      document.body.removeChild(ta);
+    });
+
+    // Top-level mode switch (EXPLORE / CREATE)
+    modeExploreBtn.addEventListener('click', () => setAppMode('explore'));
+    modeCreateBtn.addEventListener('click', () => setAppMode('create'));
+
+    // Curated model selector buttons (EXPLORE)
+    document.querySelectorAll('.model-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.model-btn').forEach((b) => b.classList.remove('active'));
+        btn.classList.add('active');
+        currentModelKey = btn.dataset.model;
+        updateExplainer();
+        initCanvasSize(false);
+      });
+    });
+
+    // Transport controls
+    playPauseBtn.addEventListener('click', () => {
+      isRunning = !isRunning;
+      playPauseBtn.textContent = isRunning ? 'PAUSE' : 'PLAY';
+      playPauseBtn.classList.toggle('active', isRunning);
+    });
+
+    stepBtn.addEventListener('click', () => {
+      if (isRunning) {
+        isRunning = false;
+        playPauseBtn.textContent = 'PLAY';
+        playPauseBtn.classList.remove('active');
+      }
+      if (activeDim() === '1D') step1D(true);
+      else step2D();
+    });
+
+    randomBtn.addEventListener('click', () => {
+      if (activeDim() === '1D') {
+        const prevSeed = seedMode;
+        seedMode = 'random';
+        resetSimulation();
+        seedMode = prevSeed;
+      } else {
+        seed2DRandom();
+      }
+    });
+
+    clearBtn.addEventListener('click', () => {
+      isRunning = false;
+      playPauseBtn.textContent = 'PLAY';
+      playPauseBtn.classList.remove('active');
+      clearSimulation();
+    });
+
+    // Explicit DRAW / ERASE / STAMP / PAN toggle buttons
+    drawToolBtn.addEventListener('click', () => setTool('draw'));
+    eraseToolBtn.addEventListener('click', () => setTool('erase'));
+    stampToolBtn.addEventListener('click', () => setTool('stamp'));
+    panToolBtn.addEventListener('click', () => setTool('pan'));
+
+    edgeWrapBtn.addEventListener('click', () => {
+      wrapEdges = !wrapEdges;
+      edgeWrapBtn.textContent = wrapEdges ? 'EDGES: WRAP' : 'EDGES: BOUNDED';
+      edgeWrapBtn.classList.toggle('active', !wrapEdges);
+      showToast(wrapEdges ? 'TORUS WRAP ENABLED' : 'BOUNDED EDGES ENABLED');
+    });
+
+    rotateStampBtn.addEventListener('click', () => {
+      stampRotation = (stampRotation + 1) % 4;
+      updateVsmInfoBadge();
+      render();
+    });
+
+    placeCenterStampBtn.addEventListener('click', () => {
+      const cells = getRotatedStampCells(selectedStampKey, stampRotation);
+      let maxX = 0, maxY = 0;
+      cells.forEach(([x, y]) => {
+        if (x > maxX) maxX = x;
+        if (y > maxY) maxY = y;
+      });
+      stampAtCell(Math.floor((cols - maxX) / 2), Math.floor((rows - maxY) / 2), false);
+    });
+
+    zoomInBtn.addEventListener('click', () => {
+      const fullW = parseFloat(canvas.style.width) || 0;
+      const fullH = parseFloat(canvas.style.height) || 0;
+      const nextZoom = Math.min(4, zoom * 1.25);
+      panX = fullW / 2 - ((fullW / 2 - panX) / zoom) * nextZoom;
+      panY = fullH / 2 - ((fullH / 2 - panY) / zoom) * nextZoom;
+      zoom = nextZoom;
+      clampPan();
+      zoomReadout.textContent = `${Math.round(zoom * 100)}%`;
+      render();
+    });
+
+    zoomOutBtn.addEventListener('click', () => {
+      const fullW = parseFloat(canvas.style.width) || 0;
+      const fullH = parseFloat(canvas.style.height) || 0;
+      const minZoom = getMinZoom();
+      const nextZoom = Math.max(minZoom, zoom / 1.25);
+      panX = fullW / 2 - ((fullW / 2 - panX) / zoom) * nextZoom;
+      panY = fullH / 2 - ((fullH / 2 - panY) / zoom) * nextZoom;
+      zoom = nextZoom;
+      clampPan();
+      zoomReadout.textContent = `${Math.round(zoom * 100)}%`;
+      render();
+    });
+
+    resetViewBtn.addEventListener('click', resetView);
+
+    window.addEventListener('keydown', (e) => {
+      if (e.target.tagName === 'INPUT') return;
+      if (e.code === 'Space' && activeDim() === '2D') {
+        spaceHeld = true;
+        canvas.style.cursor = 'grab';
+      }
+      if ((e.key === 'r' || e.key === 'R') && activeDim() === '2D' && activeTool === 'stamp') {
+        stampRotation = (stampRotation + 1) % 4;
+        updateVsmInfoBadge();
+        render();
+      }
+    });
+
+    window.addEventListener('keyup', (e) => {
+      if (e.code === 'Space') {
+        spaceHeld = false;
+        if (!isPanning) canvas.style.cursor = activeTool === 'pan' ? 'grab' : 'crosshair';
+      }
+    });
+
+    ageToggleBtn.addEventListener('click', () => {
+      ageFade = !ageFade;
+      ageToggleBtn.textContent = ageFade ? 'AGE FADE: ON' : 'AGE FADE: OFF';
+      ageToggleBtn.classList.toggle('active', ageFade);
+      render();
+    });
+
+    fpsSlider.addEventListener('input', () => {
+      fps = parseInt(fpsSlider.value, 10);
+      fpsValue.textContent = fps;
+    });
+
+    cellSizeSlider.addEventListener('input', () => {
+      cellSize = parseInt(cellSizeSlider.value, 10);
+      cellSizeValue.textContent = cellSize;
+      initCanvasSize(false);
+    });
+
+    seedCenterBtn.addEventListener('click', () => {
+      seedMode = 'center';
+      seedCenterBtn.classList.add('active');
+      seedRandomBtn.classList.remove('active');
+      resetSimulation();
+    });
+
+    seedRandomBtn.addEventListener('click', () => {
+      seedMode = 'random';
+      seedRandomBtn.classList.add('active');
+      seedCenterBtn.classList.remove('active');
+      resetSimulation();
+    });
+
+    document.querySelectorAll('[data-preset]').forEach((btn) => {
+      btn.addEventListener('click', () => loadPreset(btn.dataset.preset));
+    });
+
+    // CREATE mode controls
+    builder1DBtn.addEventListener('click', () => {
+      customConfig.dim = '1D';
+      updateCreateSidebarUI();
+      initCanvasSize(false);
+    });
+
+    builder2DBtn.addEventListener('click', () => {
+      customConfig.dim = '2D';
+      updateCreateSidebarUI();
+      initCanvasSize(false);
+    });
+
+    applyRule1DBtn.addEventListener('click', () => {
+      const val = Math.max(0, Math.min(255, parseInt(customRule1DInput.value, 10) || 0));
+      customConfig.rule1D = val;
+      customRule1DInput.value = val;
+      updateCreateSidebarUI();
+      recompute1DFromSeed();
+    });
+
+    randomRule1DBtn.addEventListener('click', () => {
+      customConfig.rule1D = Math.floor(Math.random() * 256);
+      updateCreateSidebarUI();
+      recompute1DFromSeed();
+    });
+
+    nbMooreBtn.addEventListener('click', () => {
+      customConfig.neighborhood = 'moore';
+      updateCreateSidebarUI();
+      render();
+    });
+
+    nbVonNeumannBtn.addEventListener('click', () => {
+      customConfig.neighborhood = 'vonNeumann';
+      updateCreateSidebarUI();
+      render();
+    });
+
+    // Concept Intro Modal
+    introToggleBtn.addEventListener('click', () => introModalBackdrop.classList.add('open'));
+    introCloseBtn.addEventListener('click', () => introModalBackdrop.classList.remove('open'));
+    introModalBackdrop.addEventListener('click', (e) => {
+      if (e.target === introModalBackdrop) introModalBackdrop.classList.remove('open');
+    });
+
+    // Resize
+    let resizeTimer;
+    window.addEventListener('resize', () => {
+      clearTimeout(resizeTimer);
+      resizeTimer = setTimeout(() => initCanvasSize(true), 120);
+    });
+
+    /* =========================================================================
+       ANIMATION LOOP
+       ========================================================================= */
+    function loop(timestamp) {
+      if (isRunning) {
+        const interval = 1000 / fps;
+        if (timestamp - lastFrameTime >= interval) {
+          lastFrameTime = timestamp;
+          if (activeDim() === '1D') step1D(true);
+          else step2D();
+        }
+      }
+      requestAnimationFrame(loop);
+    }
+
+    window.addEventListener('load', () => {
+      updateExplainer();
+      initCanvasSize(false);
+      requestAnimationFrame(loop);
+    });
+  </script>
+</body>
+</html>
